@@ -62,6 +62,10 @@ def is_submission_editable(user, submission):
     (PassportSubmission.void), which no one can edit."""
     if submission.voided_at is not None:
         return False
+    if submission.season.raffle_tickets_frozen:
+        # Frozen tickets (Season.raffle_tickets_frozen): no one can change a
+        # submission, so stamps can't drift away from the issued tickets.
+        return False
     if is_privileged(user):
         return True
     if not submission.season.logging_open:

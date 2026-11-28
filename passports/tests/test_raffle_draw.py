@@ -1,7 +1,7 @@
 import pytest
 from django.utils import timezone
 
-from passports.models import Bearer, PassportSubmission, RaffleWinner
+from passports.models import Bearer, PassportSubmission, RaffleTicket, RaffleWinner
 
 pytestmark = pytest.mark.django_db
 
@@ -18,6 +18,7 @@ def _bearer_with_submission(season, venues, suffix):
         season=season, bearer=bearer, intake_number=suffix, date_received=timezone.localdate(),
     )
     submission.venues_stamped.set(venues)  # all of them -> 2 tickets each (len(venues) == 24)
+    RaffleTicket.objects.ensure_for_submission(submission)  # as Save & Exit would
     return bearer
 
 

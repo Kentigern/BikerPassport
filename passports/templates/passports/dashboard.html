@@ -75,6 +75,15 @@
       margin-bottom: 1.5rem;
     }
 
+    .owed-warning {
+      background: #fff3cd;
+      border: 1px solid #e0c96e;
+      border-radius: 8px;
+      padding: .9rem 1.2rem;
+      margin-bottom: 1.25rem;
+      font-size: .9rem;
+    }
+    .owed-warning ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     .stat-cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -175,9 +184,9 @@
   <a class="nav-button secondary" href="{% url 'admin:index' %}">Site Administration</a>
   {% if season %}
     <form method="post" action="{% url 'raffle_export' %}"
-          onsubmit="return confirm('Generate the raffle draw list for {{ season }}? This re-shuffles the order every time and is logged under your name — only do this when you mean to produce the real draw list.');">
+          onsubmit="return confirm('Download the list of every issued raffle ticket for {{ season }}? It is logged under your name. Ticket numbers are not changed.');">
       {% csrf_token %}
-      <button type="submit" class="nav-button secondary">Produce Raffle Tickets</button>
+      <button type="submit" class="nav-button secondary">Download Raffle Ticket List</button>
     </form>
     <a class="nav-button secondary" href="{% url 'raffle_draw' %}">Run Raffle Draw</a>
   {% endif %}
@@ -194,12 +203,25 @@
     <div>
       <h1>Dashboard</h1>
       {% if season %}
-        <p class="season-note">Season: {{ season }}</p>
+        <p class="season-note">Season: {{ season }}{% if season.raffle_tickets_frozen %} · <strong>Raffle tickets frozen</strong>{% endif %}{% if not season.logging_open %} · Passport logging closed{% endif %}</p>
       {% else %}
         <p class="season-note">No active season configured yet.</p>
       {% endif %}
     </div>
   </div>
+
+  {% if season and owed_tickets %}
+    <div class="owed-warning">
+      <strong>{{ owed_tickets|length }} submission{{ owed_tickets|length|pluralize }} {{ owed_tickets|length|pluralize:"has,have" }} earned raffle tickets not yet issued</strong>,
+      so {{ owed_tickets|length|pluralize:"it isn't,they aren't" }} fully in the draw or the ticket list.
+      Tickets are only issued at Save &amp; Exit: open each one and Save &amp; Exit it{% if season.raffle_tickets_frozen %} (after unfreezing the tickets){% endif %}.
+      <ul>
+        {% for s in owed_tickets %}
+          <li><a href="{% url 'submission_edit' s.pk %}">#{{ s.intake_number }}</a> {{ s.bearer.name }}: {{ s.issued }} of {{ s.earned }} issued{% if not s.locked_at %} (never Save &amp; Exited){% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
 
   {% if season %}
     <div class="stat-cards">

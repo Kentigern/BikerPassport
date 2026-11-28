@@ -131,6 +131,8 @@ class TestRaffleUsesIssuedNumbers:
         client.force_login(admin)
         first = make_submission(season, make_bearer(), intake_number=1, stamp_count=20)
         second = make_submission(season, make_bearer(), intake_number=2, stamp_count=10)
+        for submission in (first, second):  # as Save & Exit would
+            RaffleTicket.objects.ensure_for_submission(submission)
         spin_url = reverse('raffle_draw_spin')
 
         winners = [client.post(spin_url).json()['winner'] for _ in range(2)]

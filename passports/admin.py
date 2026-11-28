@@ -74,8 +74,11 @@ admin.site.index = _role_aware_admin_index
 
 @admin.register(Season)
 class SeasonAdmin(admin.ModelAdmin):
-    list_display = ['name', 'is_current', 'logging_open', 'raffle_concluded_at', 'retention_grace_period_days']
-    list_editable = ['is_current', 'logging_open']
+    list_display = [
+        'name', 'is_current', 'logging_open', 'raffle_tickets_frozen',
+        'raffle_concluded_at', 'retention_grace_period_days',
+    ]
+    list_editable = ['is_current', 'logging_open', 'raffle_tickets_frozen']
 
 
 @admin.register(Venue)

@@ -22,5 +22,7 @@ class Command(BaseCommand):
         if season is None:
             raise CommandError("No current season.")
 
+        if season.raffle_tickets_frozen:
+            raise CommandError(f"Raffle tickets are frozen for {season}: untick the freeze first.")
         topped_up = RaffleTicket.objects.issue_missing_for_season(season, locked_only=True)
         self.stdout.write(self.style.SUCCESS(f"Issued missing ticket numbers for {topped_up} submission(s) in {season}."))

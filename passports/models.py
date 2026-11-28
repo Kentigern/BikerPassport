@@ -60,6 +60,13 @@ class Season(models.Model):
         "no longer add or change submissions or bearers. Site Admins and superusers still can, "
         "for corrections. Tick again to reopen.",
     )
+    raffle_tickets_frozen = models.BooleanField(
+        'raffle tickets frozen',
+        default=False,
+        help_text="Tick to freeze this season's raffle tickets exactly as they are: no new tickets "
+        "are issued, nothing can be voided, and no submission can be changed, even by Site Admins "
+        "or superusers. The draw still runs. Untick to lift the freeze.",
+    )
 
     class Meta:
         ordering = ['-name']
@@ -377,6 +384,10 @@ class PassportSubmission(models.Model):
             raise ValueError(f'Intake #{self.intake_number} is already voided.')
         if RaffleWinner.objects.filter(ticket__submission=self).exists():
             raise ValueError(f'Intake #{self.intake_number} has a winning ticket, so it can\'t be voided.')
+        if self.season.raffle_tickets_frozen:
+            raise ValueError(
+                f'Raffle tickets are frozen for {self.season}, so intake #{self.intake_number} can\'t be voided.'
+            )
         now = timezone.now()
         with transaction.atomic():
             self.voided_at = now
@@ -409,7 +420,8 @@ class RaffleTicketManager(models.Manager):
             season = Season.objects.select_for_update().get(pk=submission.season_id)
             existing = list(self.filter(submission=submission).order_by('number'))
             missing = wanted - len(existing)
-            if missing <= 0:
+            if missing <= 0 or season.raffle_tickets_frozen:
+                # Frozen (Season.raffle_tickets_frozen): nothing new is issued.
                 return existing
 
             last_number = self.filter(season=season).aggregate(models.Max('number'))['number__max']
@@ -422,26 +434,41 @@ class RaffleTicketManager(models.Manager):
             existing.extend(new_tickets)
         return existing
 
-    def issue_missing_for_season(self, season, *, locked_only=False):
-        """Runs ensure_for_submission for every submission this season
-        that's earned more tickets than it's been issued — so the raffle
-        export/draw (which work purely from issued numbers) can't miss a
-        submission that was saved but never Save & Exited. One query finds
-        the short ones; only those pay the per-submission cost."""
+    def owed_for_season(self, season, *, locked_only=False):
+        """Submissions this season (not voided) that have earned more tickets
+        than they've been issued — e.g. saved but never Save & Exited. Each
+        gets .earned and .issued. The ticket list and the draw don't issue
+        tickets themselves (so downloading the list or opening the draw can
+        never change the tickets table): the dashboard lists these instead."""
         submissions = PassportSubmission.objects.filter(season=season, voided_at=None)
         if locked_only:
             submissions = submissions.exclude(locked_at=None)
-        candidates = submissions.annotate(
-            stamp_total=models.Count('venues_stamped', distinct=True),
-            issued=models.Count('ticket_numbers', distinct=True),
-        ).filter(stamp_total__gte=10)
-        topped_up = 0
+        candidates = (
+            submissions.select_related('bearer')
+            .annotate(
+                stamp_total=models.Count('venues_stamped', distinct=True),
+                issued=models.Count('ticket_numbers', distinct=True),
+            )
+            .filter(stamp_total__gte=10)
+            .order_by('intake_number')
+        )
+        owed = []
         for submission in candidates:
-            earned = min(submission.stamp_total // 10, PassportSubmission.MAX_RAFFLE_TICKETS)
-            if submission.issued < earned:
-                self.ensure_for_submission(submission)
-                topped_up += 1
-        return topped_up
+            submission.earned = min(submission.stamp_total // 10, PassportSubmission.MAX_RAFFLE_TICKETS)
+            if submission.issued < submission.earned:
+                owed.append(submission)
+        return owed
+
+    def issue_missing_for_season(self, season, *, locked_only=False):
+        """Runs ensure_for_submission for every submission owed tickets (see
+        owed_for_season). Only the issue_raffle_tickets command uses it.
+        Does nothing while the season's tickets are frozen."""
+        if season.raffle_tickets_frozen:
+            return 0
+        owed = self.owed_for_season(season, locked_only=locked_only)
+        for submission in owed:
+            self.ensure_for_submission(submission)
+        return len(owed)
 
 
 class RaffleTicket(models.Model):

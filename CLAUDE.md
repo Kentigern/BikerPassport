@@ -62,6 +62,20 @@ Browser tests with pytest-playwright against `live_server`.
   email or not; sequential per season, zero-padded 6 digits (`000001`); **never
   renumbered or removed** once issued (they've been emailed). The export and the
   live draw work only from issued numbers; the draw reveals the winner's own number.
+  **Since 28 Nov 2026 (migration `0031`, not yet on Krystal):** tickets are issued **only at Save &
+  Exit** (and admin saves / the confirmation email, which top up the same submission). The ticket
+  list download (button renamed **Download Raffle Ticket List**; its dialog used to wrongly say it
+  "re-shuffles") and the draw **never issue tickets** any more; submissions still owed tickets
+  (`RaffleTicketManager.owed_for_season`, e.g. never Save & Exited) are listed in a yellow warning
+  on the dashboard instead. **Raffle tickets frozen** on the season (Admin → Seasons) freezes the
+  table: no new tickets anywhere, no voiding, no submission changes even for superusers (checked
+  in `ensure_for_submission`, `is_submission_editable`, `submission_save_view`, `void`,
+  `issue_raffle_tickets`); the draw still runs. Untick to lift.
+- **2026 raffle drawn 28 Nov 2026** (5 winners, 15:10–15:15; winners notified). Post-draw extract of
+  the whole ticket table (8,060 tickets) taken read-only from Krystal and held privately by Steve;
+  its SHA-256 and the winning numbers are in [docs/raffle_2026_record.md](docs/raffle_2026_record.md).
+  **Never commit extracts** (`raffle_tickets_*.csv` is git-ignored): they hold personal data and
+  the repo is public.
 - **Confirmation email** (§5.3): sent at Save & Exit via Resend, transactional —
   **no consent request** in it (raffle data needs none). Failures set
   `email_send_failed`; staff retry via the admin action or `retry_confirmation_emails`.

@@ -74,6 +74,7 @@ def _require_perm(request, perm, message):
 
 
 LOGGING_CLOSED_MESSAGE = 'Passport logging is closed until next season.'
+TICKETS_FROZEN_MESSAGE = "Raffle tickets are frozen for this season, so passports can't be logged or changed."
 
 
 @staff_member_required
@@ -193,6 +194,7 @@ def dashboard_view(request):
             'all_venues': all_venues,
             'all_loggers': all_loggers,
             'all_bearers': all_bearers,
+            'owed_tickets': RaffleTicket.objects.owed_for_season(season),
         }
     )
     return render(request, 'passports/dashboard.html', context)
@@ -207,10 +209,10 @@ def raffle_export_view(request):
     addresses broke the CSV in spreadsheets, and the live draw (not this
     export) is how the raffle is actually run.
 
-    Real prizes are on the line, so this is POST-only (it can issue any
-    still-missing ticket numbers first — see issue_missing_for_season)
-    and every export is logged to RaffleExport — an immutable record of
-    who generated it, when, and how many tickets it contained."""
+    Real prizes are on the line, so this is POST-only and every export is
+    logged to RaffleExport — an immutable record of who generated it, when,
+    and how many tickets it contained. It only reads the tickets table,
+    never issues tickets (see RaffleTicketManager.owed_for_season)."""
     if not _is_site_admin(request.user):
         raise PermissionDenied
 
@@ -223,7 +225,6 @@ def raffle_export_view(request):
     writer.writerow(['Ticket Number', 'Name', 'Email', 'Phone'])
 
     if season is not None:
-        RaffleTicket.objects.issue_missing_for_season(season)
         tickets = (
             RaffleTicket.objects.filter(season=season, voided_at=None)
             .select_related('submission__bearer')
@@ -245,11 +246,10 @@ def raffle_export_view(request):
 def _raffle_draw_pool(season):
     """Every issued ticket (RaffleTicket) still in the running this season
     — i.e. whose bearer hasn't already won. Drawing uniformly over tickets
-    is what weights each bearer by their ticket count. Tops up any
-    submission still short of its earned tickets first, so one that was
-    saved but never Save & Exited isn't silently left out of the draw.
+    is what weights each bearer by their ticket count. Only reads the
+    tickets table: submissions still owed tickets are flagged on the
+    dashboard instead (RaffleTicketManager.owed_for_season).
     Returns (ticket_id, bearer_id) pairs — cheap enough for thousands."""
-    RaffleTicket.objects.issue_missing_for_season(season)
     already_won = RaffleWinner.objects.filter(season=season).values_list('bearer_id', flat=True)
     return list(
         RaffleTicket.objects.filter(season=season, voided_at=None)
@@ -629,6 +629,9 @@ def bearer_save_view(request):
 def submission_save_view(request):
     if is_logging_closed(request.user):
         return _permission_denied_json(LOGGING_CLOSED_MESSAGE)
+    current_season = Season.objects.current()
+    if current_season is not None and current_season.raffle_tickets_frozen:
+        return _permission_denied_json(TICKETS_FROZEN_MESSAGE)
     bearer_id = request.POST.get('bearer_id')
     if not bearer_id:
         return JsonResponse(
