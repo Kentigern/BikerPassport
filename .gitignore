@@ -13,3 +13,6 @@ reference_data.json
 
 # Spare Resend API key (kept out of .env, which holds the live one)
 .resend_api_key
+
+# Raffle ticket extracts hold bearers' personal data: never commit them (the repo is public).
+raffle_tickets_*.csv
