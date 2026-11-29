@@ -183,7 +183,7 @@ Terminal or `ssh krystal`: `bash ~/bikerpassport/scripts/deploy_krystal.sh`. It 
 `recent_activity --fail-if-busy` (read-only: who saved anything in the last 15/60 min, the last save,
 unexpired logins) and, if anyone saved in the last 15 min, asks "Deploy anyway? [y/N]"; then pull,
 `check`, `migrate`, `collectstatic`, restart, login-page check, stopping at the first failure.
-(`scripts/recent_activity.sh` was folded in on 29 Nov 2026; for the activity report alone,
+(`scripts/recent_activity.sh` was folded in on 29 Nov 2026, also gone from Krystal; for the activity report alone,
 `python manage.py recent_activity`.)
 
 **Krystal is in real use** (2 Oct 2026): 100+ submissions logged by 17 volunteers. By 5 Oct real use had passed the projected peak, which also served as the real-passport smoke test. It performed well and was very well received by MARK's trustees and volunteers; Steve plans to expand it with new use cases. Release at quiet
@@ -253,7 +253,8 @@ Day 1 MVP — remaining (Day 1 may be brought forward at short notice):
 
 **Krystal is current (29 Nov 2026):** deployed OK from `master` (migrations up to `0031`): the
 15-second spin, tickets issued only at Save & Exit plus the **Raffle tickets frozen** switch,
-logging closed for everyone, and **Raffle complete**. To wrap up 2026, Admin → Seasons → 2026:
+logging closed for everyone, and **Raffle complete**; then the one-script deploy (`d7a88a9`), so
+from the next deploy on `deploy_krystal.sh` starts with the activity check and its question. To wrap up 2026, Admin → Seasons → 2026:
 untick **Passport logging open**, tick **Raffle tickets frozen**, set **Raffle concluded at**
 (draw was 28 Nov). The 25 Nov release lifted the 15 Nov deploy hold (Steve decided `f7b1d47`,
 "email me a copy of a submission's confirmation email", goes to production). Steve runs deploys
