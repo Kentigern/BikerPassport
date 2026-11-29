@@ -57,7 +57,7 @@ Browser tests with pytest-playwright against `live_server`.
   then see "Passport logging is closed until next season" instead of Log a Submission; the intake
   form redirects them, the save endpoints refuse them, and they can't edit bearers/submissions in
   the admin (`access.is_logging_closed`, also checked inside `is_submission_editable` /
-  `is_bearer_editable`). **Since 29 Nov 2026 (not yet on Krystal) it blocks everyone**, Site Admins
+  `is_bearer_editable`). **Since 29 Nov 2026 (live on Krystal) it blocks everyone**, Site Admins
   and superusers included (Steve's call): the dashboard shows a greyed "Logging closed" instead of
   Log a Submission, and no one can log or change a submission anywhere. Site Admins/superusers can
   still correct a bearer's contact details in the admin. Tick again to reopen.
@@ -65,7 +65,7 @@ Browser tests with pytest-playwright against `live_server`.
   email or not; sequential per season, zero-padded 6 digits (`000001`); **never
   renumbered or removed** once issued (they've been emailed). The export and the
   live draw work only from issued numbers; the draw reveals the winner's own number.
-  **Since 28 Nov 2026 (migration `0031`, not yet on Krystal):** tickets are issued **only at Save &
+  **Since 28 Nov 2026 (migration `0031`, live on Krystal):** tickets are issued **only at Save &
   Exit** (and admin saves / the confirmation email, which top up the same submission). The ticket
   list download (button renamed **Download Raffle Ticket List**; its dialog used to wrongly say it
   "re-shuffles") and the draw **never issue tickets** any more; submissions still owed tickets
@@ -126,11 +126,11 @@ Browser tests with pytest-playwright against `live_server`.
   `prize` field stays for old winners), draws only by clicking the button (no Space/Enter shortcut), and (the boss's request) no
   "N entrants" label under the wheel and no "N tickets" on the winner reveal (name and winning
   ticket number only).
-  **Raffle complete** (29 Nov 2026, not yet on Krystal): setting the season's **Raffle concluded at**
+  **Raffle complete** (29 Nov 2026, live on Krystal): setting the season's **Raffle concluded at**
   date (Admin → Seasons, editable in the list) replaces the dashboard's Run Raffle Draw with a
   greyed "Season 2026 Raffle Complete", and the draw page redirects to the dashboard and refuses
   spins. Clear the date to reopen the draw. (The same date also starts the retention grace period.)
-  26 Nov 2026 (on `master`/Railway for Steve to eyeball, **not yet on Krystal**): the spin is
+  26 Nov 2026 (live on Krystal): the spin is
   15 s (was 5 s) with 18–24 turns (was 6–8), so the same speed for longer. Draw tests wait up to 20 s.
 
 ## Hosting
@@ -249,11 +249,13 @@ Day 1 MVP — remaining (Day 1 may be brought forward at short notice):
    (7 Nov, done in the MakeYourMark project, no rename). Remaining: app → a subdomain of
    makeyourmark.co.uk, and bikeandbrew.org's redirect. No longer blocked: Steve is webmaster.
 
-**Krystal is current (25 Nov 2026):** deployed OK from `master` (migrations up to `0030`), lifting
-the 15 Nov deploy hold: Steve decided `f7b1d47` (admin action "email me a copy of a submission's
-confirmation email") goes to production. Released with it: the raffle draw page changes and the
-**Passport logging open** switch (open until Steve unticks it for 2026). Steve runs deploys himself
-(`ssh krystal`, his key's passphrase; or cPanel Terminal). Close the matching second-mind commitment.
+**Krystal is current (29 Nov 2026):** deployed OK from `master` (migrations up to `0031`): the
+15-second spin, tickets issued only at Save & Exit plus the **Raffle tickets frozen** switch,
+logging closed for everyone, and **Raffle complete**. To wrap up 2026, Admin → Seasons → 2026:
+untick **Passport logging open**, tick **Raffle tickets frozen**, set **Raffle concluded at**
+(draw was 28 Nov). The 25 Nov release lifted the 15 Nov deploy hold (Steve decided `f7b1d47`,
+"email me a copy of a submission's confirmation email", goes to production). Steve runs deploys
+himself (`ssh krystal`, his key's passphrase; or cPanel Terminal).
 
 Waiting on Steve: recipient lists for `DJANGO_NOTES_ALERT_EMAILS` / `DJANGO_PUBLIC_MESSAGE_ALERT_EMAILS`;
 the boss's wishes for the confirmation email design (it's a hand-coded HTML template —
