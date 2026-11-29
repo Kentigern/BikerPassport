@@ -126,6 +126,10 @@ Browser tests with pytest-playwright against `live_server`.
   `prize` field stays for old winners), draws only by clicking the button (no Space/Enter shortcut), and (the boss's request) no
   "N entrants" label under the wheel and no "N tickets" on the winner reveal (name and winning
   ticket number only).
+  **Raffle complete** (29 Nov 2026, not yet on Krystal): setting the season's **Raffle concluded at**
+  date (Admin → Seasons, editable in the list) replaces the dashboard's Run Raffle Draw with a
+  greyed "Season 2026 Raffle Complete", and the draw page redirects to the dashboard and refuses
+  spins. Clear the date to reopen the draw. (The same date also starts the retention grace period.)
   26 Nov 2026 (on `master`/Railway for Steve to eyeball, **not yet on Krystal**): the spin is
   15 s (was 5 s) with 18–24 turns (was 6–8), so the same speed for longer. Draw tests wait up to 20 s.
 

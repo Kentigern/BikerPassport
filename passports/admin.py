@@ -78,7 +78,7 @@ class SeasonAdmin(admin.ModelAdmin):
         'name', 'is_current', 'logging_open', 'raffle_tickets_frozen',
         'raffle_concluded_at', 'retention_grace_period_days',
     ]
-    list_editable = ['is_current', 'logging_open', 'raffle_tickets_frozen']
+    list_editable = ['is_current', 'logging_open', 'raffle_tickets_frozen', 'raffle_concluded_at']
 
 
 @admin.register(Venue)

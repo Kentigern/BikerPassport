@@ -274,6 +274,9 @@ def raffle_draw_view(request):
         raise PermissionDenied
 
     season = Season.objects.current()
+    if season is not None and season.raffle_concluded_at:
+        # The season's raffle is complete (Season.raffle_concluded_at): no more draws.
+        return redirect('dashboard')
     pool_count = 0
     winners = []
     if season is not None:
@@ -305,6 +308,10 @@ def raffle_draw_spin_view(request):
     season = Season.objects.current()
     if season is None:
         return JsonResponse({'ok': False, 'errors': {'season': ['No season exists yet.']}}, status=400)
+    if season.raffle_concluded_at:
+        return JsonResponse(
+            {'ok': False, 'errors': {'season': [f'The {season} raffle is complete.']}}, status=400
+        )
 
     pool = _raffle_draw_pool(season)
     if not pool:

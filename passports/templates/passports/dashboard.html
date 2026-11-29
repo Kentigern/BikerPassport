@@ -199,7 +199,11 @@
       {% csrf_token %}
       <button type="submit" class="nav-button secondary">Download Raffle Ticket List</button>
     </form>
-    <a class="nav-button secondary" href="{% url 'raffle_draw' %}">Run Raffle Draw</a>
+    {% if season.raffle_concluded_at %}
+      <span class="nav-button disabled" title="Raffle concluded at is set in Admin → Seasons">Season {{ season }} Raffle Complete</span>
+    {% else %}
+      <a class="nav-button secondary" href="{% url 'raffle_draw' %}">Run Raffle Draw</a>
+    {% endif %}
   {% endif %}
   <a class="nav-button secondary" href="{% url 'email_campaign_list' %}">Bulk Email</a>
   <a class="nav-button secondary" href="{% url 'audit_log' %}">View Audit Log</a>

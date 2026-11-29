@@ -7,7 +7,7 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.urls import reverse
 
-from passports.models import Bearer, PassportSubmission, RaffleTicket, Venue
+from passports.models import Bearer, PassportSubmission, RaffleTicket, RaffleWinner, Venue
 
 pytestmark = pytest.mark.django_db
 
@@ -120,3 +120,18 @@ def test_unfreezing_lifts_it(frozen):
     frozen.save()
     submission.season.refresh_from_db()
     assert [t.number for t in RaffleTicket.objects.ensure_for_submission(submission)] == ['000001']
+
+
+def test_raffle_concluded_closes_the_draw(admin_client, season):
+    RaffleTicket.objects.ensure_for_submission(make_submission(season, 1, 10))
+    page = admin_client.get(reverse('dashboard')).content.decode()
+    assert 'Run Raffle Draw' in page and 'Raffle Complete' not in page
+
+    season.raffle_concluded_at = '2026-11-28'
+    season.save()
+    page = admin_client.get(reverse('dashboard')).content.decode()
+    assert 'Season 2026 Raffle Complete' in page and 'Run Raffle Draw' not in page
+    assert admin_client.get(reverse('raffle_draw')).url == reverse('dashboard')
+    resp = admin_client.post(reverse('raffle_draw_spin'))
+    assert resp.status_code == 400 and resp.json()['errors']['season'] == ['The 2026 raffle is complete.']
+    assert not RaffleWinner.objects.exists()
