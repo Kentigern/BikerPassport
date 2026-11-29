@@ -57,7 +57,10 @@ Browser tests with pytest-playwright against `live_server`.
   then see "Passport logging is closed until next season" instead of Log a Submission; the intake
   form redirects them, the save endpoints refuse them, and they can't edit bearers/submissions in
   the admin (`access.is_logging_closed`, also checked inside `is_submission_editable` /
-  `is_bearer_editable`). Site Admins/superusers can still log and correct. Tick again to reopen.
+  `is_bearer_editable`). **Since 29 Nov 2026 (not yet on Krystal) it blocks everyone**, Site Admins
+  and superusers included (Steve's call): the dashboard shows a greyed "Logging closed" instead of
+  Log a Submission, and no one can log or change a submission anywhere. Site Admins/superusers can
+  still correct a bearer's contact details in the admin. Tick again to reopen.
 - **Raffle tickets** (`RaffleTicket`): issued at Save & Exit for every locked submission,
   email or not; sequential per season, zero-padded 6 digits (`000001`); **never
   renumbered or removed** once issued (they've been emailed). The export and the

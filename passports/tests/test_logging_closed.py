@@ -1,5 +1,6 @@
-"""Season.logging_open: when unticked, Passport Loggers can no longer log or
-change passports; Site Admins and superusers still can, for corrections."""
+"""Season.logging_open: when unticked, no one — Passport Loggers, Site Admins
+or superusers — can log or change passports. Site Admins and superusers can
+still edit a bearer's contact details in the admin."""
 import pytest
 from django.contrib.auth.models import Group, Permission
 
@@ -67,7 +68,7 @@ def test_closed_logger_cannot_edit_in_the_admin_either(client, logger_user, clos
     assert b'name="_save"' not in page.content
 
 
-def test_closed_site_admin_can_still_correct(client, django_user_model, closed, bearer_with_submission, venues):
+def test_closed_blocks_site_admins_too(client, django_user_model, closed, bearer_with_submission, venues):
     bearer, submission = bearer_with_submission
     group = Group.objects.create(name='Site Admin')
     group.permissions.set(Permission.objects.filter(
@@ -78,12 +79,25 @@ def test_closed_site_admin_can_still_correct(client, django_user_model, closed, 
     admin = django_user_model.objects.create_user(username='siteadmin', password='x', is_staff=True)
     admin.groups.add(group)
     client.force_login(admin)
-    assert client.get('/passports/submissions/new/').status_code == 200
+    assert client.get('/passports/submissions/new/').url == '/passports/dashboard/'
+    dashboard = client.get('/passports/dashboard/').content.decode()
+    assert 'Logging closed' in dashboard and 'Log a Submission' not in dashboard
     resp = client.post('/passports/submissions/save/', {
         'bearer_id': bearer.pk, 'submission_id': submission.pk, 'venues_stamped': [v.pk for v in venues],
         'date_received': '2026-06-01', 'notes': '', 'exit': 'false',
     })
-    assert resp.json()['ok'] and submission.venues_stamped.count() == len(venues)
+    assert resp.status_code == 403 and submission.venues_stamped.count() == 3
+    assert b'name="_save"' not in client.get(f'/admin/passports/passportsubmission/{submission.pk}/change/').content
+    # A bearer's contact details can still be corrected in the admin.
+    assert b'name="_save"' in client.get(f'/admin/passports/bearer/{bearer.pk}/change/').content
+
+
+def test_closed_blocks_superusers_too(client, django_user_model, closed, bearer_with_submission):
+    bearer, submission = bearer_with_submission
+    client.force_login(django_user_model.objects.create_superuser(username='boss', password='x'))
+    resp = client.post('/passports/bearers/save/', {'name': 'New Person', 'phone': '07900000002', 'email': '', 'mailing_address': ''})
+    assert resp.status_code == 403
+    assert b'name="_save"' not in client.get(f'/admin/passports/passportsubmission/{submission.pk}/change/').content
 
 
 def test_reopening_restores_logging(client, logger_user, closed):

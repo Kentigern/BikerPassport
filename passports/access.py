@@ -42,12 +42,12 @@ def is_privileged(user):
     return user.is_superuser or is_site_admin(user)
 
 
-def is_logging_closed(user):
+def is_logging_closed():
     """Passport logging is over for the current season (Season.logging_open
-    unticked): a Passport Logger can't add or change submissions or bearers.
-    Site Admins and superusers still can, for corrections."""
-    if is_privileged(user):
-        return False
+    unticked): no one — Site Admins and superusers included — can log or
+    change submissions through the intake form or the admin. Bearers'
+    contact details stay editable in the admin for Site Admins/superusers
+    (see is_bearer_editable): that isn't logging and touches no stamps."""
     season = Season.objects.current()
     return season is not None and not season.logging_open
 
@@ -66,10 +66,11 @@ def is_submission_editable(user, submission):
         # Frozen tickets (Season.raffle_tickets_frozen): no one can change a
         # submission, so stamps can't drift away from the issued tickets.
         return False
+    if not submission.season.logging_open:
+        # Logging closed (Season.logging_open): no one, privileged or not.
+        return False
     if is_privileged(user):
         return True
-    if not submission.season.logging_open:
-        return False
     return submission.locked_at is None
 
 

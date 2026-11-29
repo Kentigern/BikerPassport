@@ -79,7 +79,7 @@ TICKETS_FROZEN_MESSAGE = "Raffle tickets are frozen for this season, so passport
 
 @staff_member_required
 def landing_view(request):
-    return render(request, 'passports/landing.html', {'logging_closed': is_logging_closed(request.user)})
+    return render(request, 'passports/landing.html', {'logging_closed': is_logging_closed()})
 
 
 def _ranked(queryset, count_attr):
@@ -537,8 +537,8 @@ def audit_log_view(request):
 
 @staff_member_required
 def submission_form_view(request, pk=None):
-    if is_logging_closed(request.user):
-        return redirect('landing')
+    if is_logging_closed():
+        return redirect('dashboard' if _is_site_admin(request.user) else 'landing')
     submission = get_object_or_404(PassportSubmission, pk=pk) if pk else None
     read_only = False
 
@@ -582,7 +582,7 @@ def submission_form_view(request, pk=None):
 
 @staff_member_required
 def bearer_save_view(request):
-    if is_logging_closed(request.user):
+    if is_logging_closed():
         return _permission_denied_json(LOGGING_CLOSED_MESSAGE)
     bearer_id = request.POST.get('bearer_id') or None
 
@@ -627,7 +627,7 @@ def bearer_save_view(request):
 
 @staff_member_required
 def submission_save_view(request):
-    if is_logging_closed(request.user):
+    if is_logging_closed():
         return _permission_denied_json(LOGGING_CLOSED_MESSAGE)
     current_season = Season.objects.current()
     if current_season is not None and current_season.raffle_tickets_frozen:

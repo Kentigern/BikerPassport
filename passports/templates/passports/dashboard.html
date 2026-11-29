@@ -56,6 +56,13 @@
     .nav-button.secondary:hover {
       background: rgba(239, 218, 164, .12);
     }
+    .nav-button.disabled,
+    .nav-button.disabled:hover {
+      background: transparent;
+      color: #8a7f6a;
+      border: 1px dashed #8a7f6a;
+      cursor: default;
+    }
 
     /* Main content */
     #main {
@@ -180,7 +187,11 @@
 
 <nav id="sidebar">
   <h2>MARK Passport Administration</h2>
-  <a class="nav-button" href="{% url 'submission_new' %}">Log a Submission</a>
+  {% if season and not season.logging_open %}
+    <span class="nav-button disabled" title="Passport logging open is unticked in Admin → Seasons">Logging closed</span>
+  {% else %}
+    <a class="nav-button" href="{% url 'submission_new' %}">Log a Submission</a>
+  {% endif %}
   <a class="nav-button secondary" href="{% url 'admin:index' %}">Site Administration</a>
   {% if season %}
     <form method="post" action="{% url 'raffle_export' %}"
