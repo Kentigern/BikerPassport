@@ -142,7 +142,11 @@ Browser tests with pytest-playwright against `live_server`.
   Project "Make Your Mark", service "BikerPassport", deploys automatically from `master`;
   served at www.steve-newman.com (404 while stopped). Test data only. Disconnect the GitHub
   source in Railway settings, or any push to `master` restarts it.
-  Start command runs `migrate` + `collectstatic`. Single gunicorn worker.
+  Start command runs `migrate` + `collectstatic`. Single gunicorn worker. **Since 29 Nov 2026 the start
+  command and restart policy (On Failure, 10 retries) live in the service's own Railway settings**,
+  not in the repo: `railway.json` was deleted because Railway stopped reading Config as Code on
+  1 Dec 2026. Set via the API (`railway api` `serviceInstanceUpdate`), since `railway environment
+  edit` saw "no changes" while `railway.json` still supplied the same values. Builder: Railpack.
   **Variable changes need a Deploy/Redeploy** before the app sees them.
 - **Krystal (production)** — shared cPanel hosting, Passenger + MySQL, same account as
   MARK's WordPress site; Python 3.12 there. SSH/cPanel Terminal venv:
