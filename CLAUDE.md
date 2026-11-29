@@ -178,11 +178,13 @@ year's passport number, ambassador, contact details — `Venue` already has cont
 Steve's Gemini draft of a full venue management system (serialised assets, depot, routes) was
 reviewed and judged too heavy; this lean version was agreed instead (draft not kept in the repo).
 
-**Krystal releases** use [scripts/deploy_krystal.sh](scripts/deploy_krystal.sh) (pull, `check`, `migrate`,
-`collectstatic`, restart, login-page check; stops at the first failure). In cPanel Terminal/SSH:
-`bash ~/bikerpassport/scripts/deploy_krystal.sh` — the first time, `git pull` first so the script is there.
-Before deploying, `bash ~/bikerpassport/scripts/recent_activity.sh` (the `recent_activity` command,
-read-only) shows who saved anything in the last 15/60 min, the last save, and unexpired logins.
+**Krystal releases** are one command, [scripts/deploy_krystal.sh](scripts/deploy_krystal.sh), in cPanel
+Terminal or `ssh krystal`: `bash ~/bikerpassport/scripts/deploy_krystal.sh`. It first runs
+`recent_activity --fail-if-busy` (read-only: who saved anything in the last 15/60 min, the last save,
+unexpired logins) and, if anyone saved in the last 15 min, asks "Deploy anyway? [y/N]"; then pull,
+`check`, `migrate`, `collectstatic`, restart, login-page check, stopping at the first failure.
+(`scripts/recent_activity.sh` was folded in on 29 Nov 2026; for the activity report alone,
+`python manage.py recent_activity`.)
 
 **Krystal is in real use** (2 Oct 2026): 100+ submissions logged by 17 volunteers. By 5 Oct real use had passed the projected peak, which also served as the real-passport smoke test. It performed well and was very well received by MARK's trustees and volunteers; Steve plans to expand it with new use cases. Release at quiet
 moments, and never run load-test cleanup there.

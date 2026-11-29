@@ -4,8 +4,10 @@
 # Run in cPanel Terminal or over SSH:
 #     bash ~/bikerpassport/scripts/deploy_krystal.sh
 #
-# The restart takes a few seconds, so pick a quiet moment: check first with
-#     bash ~/bikerpassport/scripts/recent_activity.sh
+# First shows who is using the app (the recent_activity command). The
+# restart takes a few seconds, so if anyone saved something in the last
+# 15 minutes it asks before going on; anything but "y" stops, with nothing
+# changed. Activity only: python manage.py recent_activity
 #
 # Stops at the first failure. Safe to re-run: every step does nothing if
 # there's nothing new. Wrapped in main() so bash reads the whole script
@@ -23,6 +25,16 @@ main() {
     # shellcheck disable=SC1090
     source "$VENV"
     cd "$APP_DIR"
+
+    step "Who is using the app"
+    if ! python manage.py recent_activity --fail-if-busy; then
+        local answer=""
+        read -r -p "Someone is using the app. Deploy anyway? [y/N] " answer || true
+        if [ "$answer" != "y" ] && [ "$answer" != "Y" ]; then
+            echo "Stopped - nothing has been changed."
+            exit 1
+        fi
+    fi
 
     step "Checking for local changes"
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
